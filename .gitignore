@@ -31,3 +31,7 @@ Release*/
 # --- optional local IDE settings ---
 # .settings/
 # *.launch
+
+# CubeIDE machine-specific files (rewritten per machine by the IDE)
+.settings/language.settings.xml
+.settings/stm32cubeide.project.prefs
