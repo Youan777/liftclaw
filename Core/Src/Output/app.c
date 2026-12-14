@@ -1,0 +1,167 @@
+#include"app.h"
+
+int16_t throttle = 0;
+int16_t steering = 0;
+uint8_t link_ok = 0;
+
+Ps2Buttons_t g_btn;
+uint8_t g_armed = 0;      /* 上电默认锁定 */
+uint8_t g_estop = 0;
+
+static uint8_t prev_start  = 0,prev_select = 0;
+static uint32_t last_ok_tick = 0;
+static int16_t s_l_out = 0;   /* 上一周期实际下发的左右轮（斜坡状态） */
+static int16_t s_r_out = 0;
+
+char buf[80];
+JOYSTICK_TypeDef js;              /*遥控数据读取*/
+
+static uint8_t Edge(uint8_t now, uint8_t last)/*边沿检测按钮状态*/
+{
+    return (now == 1) && (last == 0);
+}
+/*============================遥控函数============================*/
+static void ReadButtons(const JOYSTICK_TypeDef *p)/*除摇杆外按键重映射*/
+{
+    g_btn.select   = (p->btn1 & 0x01) != 0;
+    g_btn.r3       = (p->btn1 & 0x02) != 0;
+    g_btn.l3       = (p->btn1 & 0x04) != 0;
+    g_btn.start    = (p->btn1 & 0x08) != 0;
+    g_btn.up       = (p->btn1 & 0x10) != 0;
+    g_btn.right    = (p->btn1 & 0x20) != 0;
+    g_btn.down     = (p->btn1 & 0x40) != 0;
+    g_btn.left     = (p->btn1 & 0x80) != 0;
+    g_btn.l2       = (p->btn2 & 0x01) != 0;
+    g_btn.r2       = (p->btn2 & 0x02) != 0;
+    g_btn.l1       = (p->btn2 & 0x04) != 0;
+    g_btn.r1       = (p->btn2 & 0x08) != 0;
+    g_btn.triangle = (p->btn2 & 0x10) != 0;
+    g_btn.circle   = (p->btn2 & 0x20) != 0;
+    g_btn.cross    = (p->btn2 & 0x40) != 0;
+    g_btn.square   = (p->btn2 & 0x80) != 0;
+}
+
+void App_PS2_Update(const JOYSTICK_TypeDef *p_js, uint8_t scan_ok)/*用于更新按键以及摇杆数据并重映射*/
+{
+	ReadButtons(p_js);/*按键重映射*/
+	/* 「刚按下」才触发，按住不放不会重复 */
+	if (Edge(g_btn.start, prev_start))
+	{
+	    g_armed = 1;    /* START：解锁 */
+	    g_estop = 0;    /* 同时清急停 */
+	}
+
+	if (Edge(g_btn.select, prev_select))
+	{
+	    g_estop = 1;    /* SELECT：急停锁存，直到再按 START */
+	}
+
+	/* 记住这一帧，下一帧才能和它比较 */
+	prev_start  = g_btn.start;
+	prev_select = g_btn.select;
+
+    if (scan_ok)
+    {
+    	last_ok_tick = HAL_GetTick();
+        throttle = -PS2_Axis(p_js->LJoy_UD, PS2_CENTER_LY);  /* 左摇杆向上=前进 */
+        steering =  PS2_Axis(p_js->LJoy_LR, PS2_CENTER_LX);  /* 左摇杆向右=正 */
+        link_ok  = 1;
+    }
+    else if (HAL_GetTick() - last_ok_tick >= 150) /*150ms没信号，停止油门与转向。防止丢信号，在信号正常后会恢复*/
+        {
+            throttle = 0;
+            steering = 0;
+            link_ok  = 0;
+            g_armed = 0;/*失联时上锁*/
+        }
+    /* 门控放最后：未解锁或急停，一律零输出 */
+       if (!g_armed || g_estop)
+       {
+           throttle = 0;
+           steering = 0;
+       }
+}
+
+void PS2_USART_Show(void)
+{
+	uint8_t ok = PS2_Scan(&js);
+	App_PS2_Update(&js,ok);//重映射
+	int n = snprintf(buf,sizeof buf ,"%d,%d,%d,%d,%d,%d\n",
+				   throttle, steering, js.RJoy_LR, js.RJoy_UD,
+					 js.btn1, js.btn2);
+	HAL_UART_Transmit(&huart1, (uint8_t*)buf, (uint16_t)n, 100);
+}
+/* 精细档：转向优先 */
+static void Drive_MixFine(int16_t v, int16_t w, int16_t *pL, int16_t *pR)/*精细控制档*/
+{
+    int32_t vs, ws, room, vf, s;
+
+    vs = (int32_t)v * DRIVE_FINE_MAX / 100;
+    ws = (int32_t)w * DRIVE_FINE_MAX / 100;
+
+    /* 	  转向优先：把油门往 0 缩，腾位置给转向；w 不许动
+     *    |v| 最多只能占到 (上限 - |w|)
+     *    TODO：把 |v| 压到不超过 room，保留原来的符号
+     */
+    room = DRIVE_FINE_MAX - (ws < 0 ? -ws : ws);
+    vf  = (vs < 0) ? -vs : vs;
+    s    = (vs < 0) ? -1 : 1;
+    if (vf > room) vf = room;
+    vf= (int16_t)(s * vf);
+
+    *pL = (int16_t)(vf + ws);
+    *pR = (int16_t)(vf - ws);
+}
+
+/* 油门档：等比缩放 */
+static void Drive_MixPower(int16_t v, int16_t w, int16_t *pL, int16_t *pR)
+{
+    int32_t l = (int32_t)v + w;
+    int32_t r = (int32_t)v - w;
+    int32_t m = (l < 0) ? -l : l;
+    int32_t n = (r < 0) ? -r : r;
+    if (n > m) m = n;
+
+
+    if (m > MOTOR_OUT_MAX)
+    {
+    	l = l * MOTOR_OUT_MAX / m;
+    	r = r * MOTOR_OUT_MAX / m;
+    }
+
+    *pL = (int16_t)l;
+    *pR = (int16_t)r;
+}
+/*============================pid函数============================*/
+static int16_t RampToward(int16_t cur, int16_t target)
+{
+    if(target - cur > DRIVE_SLEW) cur += DRIVE_SLEW;
+    else if(cur - target > DRIVE_SLEW)cur -= DRIVE_SLEW;
+    else cur = target;
+    return cur;
+}
+/*============================电机函数============================*/
+void MotorUpdate(void)
+{
+	int16_t left, right;
+	uint8_t go;
+
+    if (!g_armed || g_estop || !link_ok)   /* 第一道门 */
+    {
+    	s_l_out = 0;
+    	s_r_out = 0;
+        Motor_Brake();        /* 急停/失联必须刹车；滑行会让车继续溜出去 */
+        return;
+    }
+    go = g_btn.l1;
+    if(!go) Drive_MixFine (throttle, steering, &left, &right);
+    else 	 Drive_MixPower(throttle, steering, &left, &right);
+
+    s_l_out = RampToward(s_l_out, left);
+    s_r_out = RampToward(s_r_out, right);
+        Motor_Set(s_l_out, s_r_out, go);  /* 精细档松杆刹车(1)，油门档松杆滑行(0) */
+}
+
+/*============================编码器函数============================*/
+
+

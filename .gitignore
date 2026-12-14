@@ -1,0 +1,33 @@
+# STM32CubeIDE / GCC build output
+Debug/
+Release/
+
+# other build configurations (e.g. Debug2, Release2)
+Debug*/
+Release*/
+
+# object files, dependency files and listing files
+*.o
+*.d
+*.su
+*.cyclo
+*.list
+*.map
+
+# linked images / firmware images
+*.elf
+*.axf
+*.bin
+*.hex
+*.srec
+
+# build logs
+*.log
+*.build_log
+
+# generated makefiles (only produced inside build folders)
+*.mk
+
+# --- optional local IDE settings ---
+# .settings/
+# *.launch
