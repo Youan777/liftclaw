@@ -9,7 +9,7 @@
  *   加速度  RPM/S    例：500 表示每秒增加 500RPM
  *   位置    0.1°     例：一圈 360° 发 3600
  *
- * 使能 F3、停止 FE、回零 9A、清零 0A 这几条两种固件通用。
+ * 。
  */
 #include "steppedmotor.h"
 
@@ -106,7 +106,7 @@ void Motor_PosDeg(uint8_t dir, float deg, float rpm, uint16_t acc, uint8_t mode)
  * * @brief 绝对位置
  */
 #define Line_mm  8.0f          //丝杆导程
-#define Line_road  200.0f      //运动长度
+#define Line_road  230.0f      //运动长度
 #define Line_sp    200.0f      //默认速度
 #define Line_arr   600.0f      //默认加速度
 

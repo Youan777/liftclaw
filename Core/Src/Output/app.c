@@ -206,6 +206,8 @@ void gimbal_Update(void)
 /*============================丝杆函数============================*/
 void Lift_Update(void)
 {
+	uint8_t enable = (g_armed && !g_estop && link_ok);
+	static uint8_t last_triangle =0, last_circle= 0, last_square= 0;
 
 }
 
