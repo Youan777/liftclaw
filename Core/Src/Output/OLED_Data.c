@@ -1,4 +1,6 @@
 #include "OLED_Data.h"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmissing-braces"
 
 /**
   * 数据存储格式：
