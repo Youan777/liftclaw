@@ -25,13 +25,16 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "steppedmotor.h"
-#include "claw.h"
-#include "gimbal.h"
-#include "app.h"
-#include "motor.h"
+#include "string.h"
+#include <stdio.h>
 #include "ps2.h"
 #include "OLED.h"
+#include "app.h"
+#include "Motor.h"
+#include "Encoder.h"
+#include "claw.h"
+#include "gimbal.h"
+#include "steppedmotor.h"
 
 /* USER CODE END Includes */
 
@@ -53,23 +56,36 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
-int8_t gimbal_dir = 0;             //接收ps2转动方向
 char receivedata[50];
 uint8_t i;
 extern DMA_HandleTypeDef hdma_usart1_rx;
+int8_t gimbal_dir = 0;             //接收ps2转动方向
+
 
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+/*void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+	if(huart == &huart1){
+		HAL_UART_Transmit_DMA(&huart1,(uint8_t*)receivedata, Size);
+		int16_t n = Size;
+
+		        while (n > 0 && (receivedata[n - 1] == '\r' || receivedata[n - 1] == '\n'))
+		            n--;
+		        receivedata[n] = '\0';
+		HAL_UARTEx_ReceiveToIdle_DMA(&huart1, (uint8_t*)receivedata, 50);
+		__HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
+	}
+}
+*/
 /* USER CODE END 0 */
 
 /**
@@ -80,6 +96,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
+
 
   /* USER CODE END 1 */
 
@@ -102,49 +119,43 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_DMA_Init();
-  MX_TIM2_Init();
-  MX_USART2_UART_Init();
   MX_USART1_UART_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  servo_Init();
+servo_Init();
   PS2_Init();
-  OLED_Init();
-  Motor_Init();
+OLED_Init();
+Motor_Init();
 
+printf("printf OK, tick=%lu\r\n", (unsigned long)HAL_GetTick());
+
+/*HAL_UARTEx_ReceiveToIdle_DMA(&huart1, (uint8_t*)receivedata, 50);
+__HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
+*/
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-
-  uint32_t last_tick= 0;
-
   while (1)
   {
 
+  PS2_USART_Show();
+  MotorUpdate();
 
 
+  HAL_Delay(500);
     /* USER CODE END WHILE */
-
+  printf("L=%ld R=%ld\r\n", Encoder_GetCount(0), Encoder_GetCount(1));
     /* USER CODE BEGIN 3 */
-
-	if(HAL_GetTick()-last_tick >= gimbal_ms)          //非阻塞定时,每gimbal_ms触发一次
-	{
-		last_tick = HAL_GetTick();
-
-	}
-
-	if(i > 10)
-	 {
-		  OLED_Clear();
-		  OLED_Printf(2, 10, OLED_8X16, "ARM:%d EST:%d LINK:%d", g_armed, g_estop, link_ok);
-		  OLED_Update();
-		  i = 0;
-	 }
-	    i++;
-	}
-
+  if(i > 10){
+	  OLED_Clear();
+	  OLED_Printf(2, 10, OLED_8X16, "ARM:%d EST:%d LINK:%d", g_armed, g_estop, link_ok);
+	  OLED_Update();
+	  i = 0;
+  }
+  i++;
+  }
   /* USER CODE END 3 */
 }
 
@@ -188,7 +199,6 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-
 int __io_putchar(int ch)
 {
 	if(ch == '\n'){
@@ -198,7 +208,6 @@ int __io_putchar(int ch)
 	HAL_UART_Transmit(&huart1, (uint8_t*)&ch, 1, 10);
 	return ch;
 }
-
 /* USER CODE END 4 */
 
 /**

@@ -73,6 +73,16 @@ void Error_Handler(void);
 #define OLED_SCL_GPIO_Port GPIOB
 #define OLED_SDA_Pin GPIO_PIN_13
 #define OLED_SDA_GPIO_Port GPIOB
+#define ENC_RA_Pin GPIO_PIN_14
+#define ENC_RA_GPIO_Port GPIOB
+#define ENC_RA_EXTI_IRQn EXTI15_10_IRQn
+#define ENC_RB_Pin GPIO_PIN_15
+#define ENC_RB_GPIO_Port GPIOB
+#define ENC_LA_Pin GPIO_PIN_8
+#define ENC_LA_GPIO_Port GPIOB
+#define ENC_LA_EXTI_IRQn EXTI9_5_IRQn
+#define ENC_LB_Pin GPIO_PIN_9
+#define ENC_LB_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
