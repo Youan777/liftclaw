@@ -153,7 +153,7 @@ void MotorUpdate(void)
         Motor_Brake();        /* 急停/失联必须刹车；滑行会让车继续溜出去 */
         return;
     }
-    go = g_btn.l1;
+    go = g_btn.l2;
     if(!go) Drive_MixFine (throttle, steering, &left, &right);
     else 	 Drive_MixPower(throttle, steering, &left, &right);
 
