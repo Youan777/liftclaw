@@ -5,7 +5,9 @@
 #include"main.h"
 #include"usart.h"
 #include "motor.h"
-
+#include "claw.h"
+#include "gimbal.h"
+#include "steppedmotor.h"
 
 
 #define DRIVE_FINE_MAX   40   /* 精细档轮子输出上限(%)。等待实车测试中*/
@@ -35,5 +37,8 @@ extern uint8_t g_estop;   /* 1=急停锁存（SELECT 触发） */
 void App_PS2_Update(const JOYSTICK_TypeDef *p_js, uint8_t scan_ok);  /* 每帧调用 */
 void PS2_USART_Show(void);
 void MotorUpdate(void);
+
+void claw_Update(void);
+void gimbal_Update(void);
 
 #endif /* INC_APP_H_ */

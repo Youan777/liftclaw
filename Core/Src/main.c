@@ -55,6 +55,9 @@
 /* USER CODE BEGIN PV */
 
 int8_t gimbal_dir = 0;             //接收ps2转动方向
+char receivedata[50];
+uint8_t i;
+extern DMA_HandleTypeDef hdma_usart1_rx;
 
 /* USER CODE END PV */
 
@@ -105,7 +108,9 @@ int main(void)
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
   servo_Init();
-
+  PS2_Init();
+  OLED_Init();
+  Motor_Init();
 
 
   /* USER CODE END 2 */
@@ -127,13 +132,19 @@ int main(void)
 	if(HAL_GetTick()-last_tick >= gimbal_ms)          //非阻塞定时,每gimbal_ms触发一次
 	{
 		last_tick = HAL_GetTick();
-		gimbal_turn(gimbal_dir);
 
 	}
 
+	if(i > 10)
+	 {
+		  OLED_Clear();
+		  OLED_Printf(2, 10, OLED_8X16, "ARM:%d EST:%d LINK:%d", g_armed, g_estop, link_ok);
+		  OLED_Update();
+		  i = 0;
+	 }
+	    i++;
+	}
 
-
-  }
   /* USER CODE END 3 */
 }
 
@@ -177,6 +188,16 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+int __io_putchar(int ch)
+{
+	if(ch == '\n'){
+		uint8_t cr = '\r';
+		HAL_UART_Transmit(&huart1, &cr, 1, 10);
+	}
+	HAL_UART_Transmit(&huart1, (uint8_t*)&ch, 1, 10);
+	return ch;
+}
 
 /* USER CODE END 4 */
 

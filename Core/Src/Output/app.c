@@ -186,16 +186,27 @@ void claw_Update(void)
 }
 
 /*============================ 云台函数 ============================*/
+/*
+ * 按住L1一直逆时针转，按住R1一直顺时针转
+ */
 void gimbal_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
+	gimbal_dir = 0;
 
 	if(enable)
 	{
 		if(g_btn.l1 && !g_btn.r1) gimbal_dir= -1;
-		else if(g_btn.l1 && g_btn.r1) gimbal_dir= 1;
+		else if(!g_btn.l1 && g_btn.r1) gimbal_dir= 1;
 		else gimbal_dir = 0;
 	}
+	gimbal_turn(gimbal_dir);
+}
+
+/*============================丝杆函数============================*/
+void Lift_Update(void)
+{
+
 }
 
 /*============================编码器函数============================*/
