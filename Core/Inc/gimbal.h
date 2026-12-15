@@ -12,6 +12,8 @@
 
 #define gimbal_ms	20           //轮询 20ms 一轮
 #define gimbal_v    60.0f           //角速度 60 rad/s
+
+
 /*=========== 云台转动 ===========*/
 /*
  * @brief 按住一直转，松手停
@@ -19,6 +21,6 @@
  *
  */
 void gimbal_turn(int8_t dir);
-
+void gimbal_Init(void);
 
 #endif /* INC_GIMBAL_H_ */

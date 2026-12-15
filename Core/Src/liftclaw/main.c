@@ -32,6 +32,9 @@
 #include "app.h"
 #include "Motor.h"
 #include "Encoder.h"
+#include "claw.h"
+#include "gimbal.h"
+#include "steppedmotor.h"
 
 /* USER CODE END Includes */
 
@@ -56,6 +59,7 @@
 char receivedata[50];
 uint8_t i;
 extern DMA_HandleTypeDef hdma_usart1_rx;
+int8_t gimbal_dir = 0;             //接收ps2转动方向
 
 
 /* USER CODE END PV */
@@ -118,7 +122,8 @@ int main(void)
   MX_USART1_UART_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-PS2_Init();
+servo_Init();
+  PS2_Init();
 OLED_Init();
 Motor_Init();
 
