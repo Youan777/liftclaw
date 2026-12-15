@@ -204,13 +204,45 @@ void gimbal_Update(void)
 }
 
 /*============================丝杆函数============================*/
+
+#define Height_High    0.0f
+#define Height_Middle  100.0f
+#define Height_Low     200.0f
+
 void Lift_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
 	static uint8_t last_triangle =0, last_circle= 0, last_square= 0;
 
+	uint8_t triangle_edge = Edge(g_btn.triangle, last_triangle);   //检测按键
+	uint8_t circle_edge = Edge(g_btn.circle, last_circle);
+	uint8_t square_edge = Edge(g_btn.square, last_square);
+	last_triangle = g_btn.triangle;
+	last_circle = g_btn.circle;
+	last_circle = g_btn.square;
+
+	float mm=0.0f;
+	if(!enable)                  //失联，急停，未解锁停下
+	{
+		Stepmotor_Stop();
+		return;
+	}
+
+	if(enable)
+	{
+		if(triangle_edge)
+		{
+			mm = Height_High;
+		}else if(circle_edge)
+		{
+			mm = Height_Middle;
+		}else if(square_edge)
+		{
+			mm = Height_Low;
+		}
+	}
+	 MoveTomm(mm);
 }
 
 /*============================编码器函数============================*/
-
 
