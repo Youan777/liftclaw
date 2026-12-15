@@ -1,4 +1,7 @@
 #include"app.h"
+#include "claw.h"
+#include "gimbal.h"
+#include "steppedmotor.h"
 
 int16_t throttle = 0;
 int16_t steering = 0;
@@ -12,6 +15,8 @@ static uint8_t prev_start  = 0,prev_select = 0;
 static uint32_t last_ok_tick = 0;
 static int16_t s_l_out = 0;   /* 上一周期实际下发的左右轮（斜坡状态） */
 static int16_t s_r_out = 0;
+
+extern int8_t gimbal_dir;
 
 char buf[80];
 JOYSTICK_TypeDef js;              /*遥控数据读取*/
@@ -160,6 +165,37 @@ void MotorUpdate(void)
     s_l_out = RampToward(s_l_out, left);
     s_r_out = RampToward(s_r_out, right);
         Motor_Set(s_l_out, s_r_out, go);  /* 精细档松杆刹车(1)，油门档松杆滑行(0) */
+}
+
+/*============================ 爪子函数 ============================*/
+void claw_Update(void)
+{
+	uint8_t enable = (g_armed && !g_estop && link_ok);
+
+	static uint8_t last_cross = 0;
+	static uint8_t cross_open = 1;   //默认打开
+	uint8_t cross_edge = Edge(g_btn.cross, last_cross);
+	last_cross = g_btn.cross;
+
+	if(enable && cross_edge)
+	{
+        cross_open = !cross_open;
+		if(cross_open) claw_on();
+		else claw_off();
+	}
+}
+
+/*============================ 云台函数 ============================*/
+void gimbal_Update(void)
+{
+	uint8_t enable = (g_armed && !g_estop && link_ok);
+
+	if(enable)
+	{
+		if(g_btn.l1 && !g_btn.r1) gimbal_dir= -1;
+		else if(g_btn.l1 && g_btn.r1) gimbal_dir= 1;
+		else gimbal_dir = 0;
+	}
 }
 
 /*============================编码器函数============================*/

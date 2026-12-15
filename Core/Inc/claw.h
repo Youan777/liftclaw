@@ -19,4 +19,6 @@ void Set_servo(uint32_t ch, float deg);
 void claw_off(void);     //爪子关
 void claw_on(void);      //爪子开
 
+void servo_Init(void);
+
 #endif /* INC_CLAW_H_ */

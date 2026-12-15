@@ -28,6 +28,10 @@
 #include "steppedmotor.h"
 #include "claw.h"
 #include "gimbal.h"
+#include "app.h"
+#include "motor.h"
+#include "ps2.h"
+#include "OLED.h"
 
 /* USER CODE END Includes */
 
@@ -100,10 +104,9 @@ int main(void)
   MX_USART1_UART_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
-  HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
+  servo_Init();
 
-  claw_on();
+
 
   /* USER CODE END 2 */
 
@@ -112,13 +115,9 @@ int main(void)
 
   uint32_t last_tick= 0;
 
-  Move_toZero(0x02);
-  HAL_Delay(10000);
-  Set_Zero();
   while (1)
   {
-	 MoveTomm(100.0f);
-	 HAL_Delay(1000);
+
 
 
     /* USER CODE END WHILE */

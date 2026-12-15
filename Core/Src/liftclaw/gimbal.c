@@ -32,3 +32,9 @@ void gimbal_turn(int8_t dir)
 
 	Set_servo(TIM_CHANNEL_1, gimbal_deg);
 }
+
+
+void gimbal_Init(void)
+{
+	Set_servo(TIM_CHANNEL_1, gimbal_deg);
+}
