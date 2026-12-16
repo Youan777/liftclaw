@@ -107,7 +107,7 @@ void Motor_PosDeg(uint8_t dir, float deg, float rpm, uint16_t acc, uint8_t mode)
  */
 #define Line_mm  8.0f          //丝杆导程
 #define Line_road  230.0f      //运动长度
-#define Line_sp    200.0f      //默认速度
+#define Line_sp    300.0f      //默认速度
 #define Line_arr   600.0f      //默认加速度
 
 static float cur_mm;           //当前位置

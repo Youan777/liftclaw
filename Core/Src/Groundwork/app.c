@@ -196,8 +196,8 @@ void gimbal_Update(void)
 
 	if(enable)
 	{
-		if(g_btn.l1 && !g_btn.r1) gimbal_dir= -1;
-		else if(!g_btn.l1 && g_btn.r1) gimbal_dir= 1;
+		if(g_btn.l1 && !g_btn.r1) gimbal_dir= 1;
+		else if(!g_btn.l1 && g_btn.r1) gimbal_dir= -1;
 		else gimbal_dir = 0;
 	}
 	gimbal_turn(gimbal_dir);
@@ -249,7 +249,7 @@ void Lift_Update(void)
 		}else
 		{
 		/*右摇杆手动控制上下*/
-		int16_t cmd = -PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
+		int16_t cmd = PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
 		if(cmd!=0)
 			{
 			float Delta = (float)cmd * Lift_speed * (Lift_period/1000.0f) /100.0f;

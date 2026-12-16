@@ -147,7 +147,7 @@ __HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
   if(HAL_GetTick()-last_tick >= 20U)
   {
 	  last_tick = HAL_GetTick();
-
+	  PS2_USART_Show();
 	  claw_Update();
 	  gimbal_Update();
 	  Lift_Update();

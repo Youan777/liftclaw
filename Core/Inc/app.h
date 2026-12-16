@@ -10,9 +10,9 @@
 #include "steppedmotor.h"
 
 
-#define DRIVE_FINE_MAX   60   /* 精细档轮子输出上限(%)。等待实车测试中*/
+#define DRIVE_FINE_MAX   70   /* 精细档轮子输出上限(%)。等待实车测试中*/
 #define DRIVE_POWER_MAX   100   /* 油门档轮子输出上限(%)。等待实车测试中*/
-#define DRIVE_SLEW   4      /* 每个控制周期最多变化几个单位（1 = 满量程 100） */
+#define DRIVE_SLEW   50     /* 每个控制周期最多变化几个单位（1 = 满量程 100） */
 
 typedef struct
 {
