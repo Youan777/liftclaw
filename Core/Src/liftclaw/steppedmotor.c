@@ -124,6 +124,7 @@ void MoveTomm(float mm)
 
   cur_mm=mm;
 }
+
 void Motor_Setcurmm(float mm)  {cur_mm=mm;}    //软件回零；
 
 

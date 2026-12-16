@@ -4,13 +4,13 @@
 #include"ps2.h"
 #include"main.h"
 #include"usart.h"
-#include "motor.h"
+#include "Motor.h"
 #include "claw.h"
 #include "gimbal.h"
 #include "steppedmotor.h"
 
 
-#define DRIVE_FINE_MAX   40   /* 精细档轮子输出上限(%)。等待实车测试中*/
+#define DRIVE_FINE_MAX   60   /* 精细档轮子输出上限(%)。等待实车测试中*/
 #define DRIVE_POWER_MAX   100   /* 油门档轮子输出上限(%)。等待实车测试中*/
 #define DRIVE_SLEW   4      /* 每个控制周期最多变化几个单位（1 = 满量程 100） */
 
@@ -40,5 +40,6 @@ void MotorUpdate(void);
 
 void claw_Update(void);
 void gimbal_Update(void);
+void Lift_Update(void);
 
 #endif /* INC_APP_H_ */

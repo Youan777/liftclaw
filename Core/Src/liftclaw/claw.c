@@ -14,7 +14,7 @@
 
 void Set_servo( uint32_t ch, float deg)
 {
-	if(deg<70.0f) deg=70.0f;
+	if(deg<0.0f) deg=0.0f;
 	if(deg>180.0f) deg=180.0f;
 
 	uint32_t pluse=50+(uint32_t)((deg/180.0f)*200.0f);

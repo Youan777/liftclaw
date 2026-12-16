@@ -60,7 +60,7 @@ char receivedata[50];
 uint8_t i;
 extern DMA_HandleTypeDef hdma_usart1_rx;
 int8_t gimbal_dir = 0;             //接收ps2转动方向
-
+uint32_t last_tick = 0;
 
 /* USER CODE END PV */
 
@@ -119,6 +119,8 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_DMA_Init();
+  MX_TIM2_Init();
+  MX_USART2_UART_Init();
   MX_USART1_UART_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
@@ -126,6 +128,8 @@ servo_Init();
   PS2_Init();
 OLED_Init();
 Motor_Init();
+Stepmotor_Enable(1);
+
 
 printf("printf OK, tick=%lu\r\n", (unsigned long)HAL_GetTick());
 
@@ -140,13 +144,18 @@ __HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
   while (1)
   {
 
-  PS2_USART_Show();
-  MotorUpdate();
+  if(HAL_GetTick()-last_tick >= 20U)
+  {
+	  last_tick = HAL_GetTick();
 
+	  claw_Update();
+	  gimbal_Update();
+	  Lift_Update();
+	  MotorUpdate();
+  }
 
-  HAL_Delay(500);
     /* USER CODE END WHILE */
-  printf("L=%ld R=%ld\r\n", Encoder_GetCount(0), Encoder_GetCount(1));
+
     /* USER CODE BEGIN 3 */
   if(i > 10){
 	  OLED_Clear();

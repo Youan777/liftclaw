@@ -172,15 +172,15 @@ void claw_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
 
-	static uint8_t last_cross = 0;
-	static uint8_t cross_open = 1;   //默认打开
-	uint8_t cross_edge = Edge(g_btn.cross, last_cross);
-	last_cross = g_btn.cross;
+	static uint8_t last_square = 0;
+	static uint8_t square_open = 1;   //默认打开
+	uint8_t square_edge = Edge(g_btn.square, last_square);
+	last_square = g_btn.square;
 
-	if(enable && cross_edge)
+	if(enable && square_edge)
 	{
-        cross_open = !cross_open;
-		if(cross_open) claw_on();
+		square_open = !square_open;
+		if(square_open) claw_on();
 		else claw_off();
 	}
 }
@@ -205,9 +205,9 @@ void gimbal_Update(void)
 
 /*============================丝杆函数============================*/
 
-#define Height_High    0.0f
+#define Height_High    10.0f
 #define Height_Middle  100.0f
-#define Height_Low     200.0f
+#define Height_Low     150.0f
 
 #define Lift_speed     50.0f   //摇杆推满时速度mm/s
 #define Lift_period    20.0f    //调用周期20ms
@@ -215,17 +215,17 @@ void gimbal_Update(void)
 void Lift_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
-	static uint8_t last_triangle =0, last_circle= 0, last_square= 0;
+	static uint8_t last_triangle =0, last_circle= 0, last_cross= 0;
 
 	uint8_t triangle_edge = Edge(g_btn.triangle, last_triangle);   //检测按键
 	uint8_t circle_edge = Edge(g_btn.circle, last_circle);
-	uint8_t square_edge = Edge(g_btn.square, last_square);
+	uint8_t cross_edge = Edge(g_btn.cross, last_cross);
 	last_triangle = g_btn.triangle;
 	last_circle = g_btn.circle;
-	last_circle = g_btn.square;
+	last_cross = g_btn.cross;
 	//失联，急停，未解锁停下
 	uint8_t change=0;
-	float target_mm=0.0f;
+	static float target_mm=0.0f;
 	if(!enable)
 	{
 		Stepmotor_Stop();
@@ -242,28 +242,31 @@ void Lift_Update(void)
 		{
 			target_mm = Height_Middle;
 			change=1;
-		}else if(square_edge)
+		}else if(cross_edge)
 		{
 			target_mm = Height_Low;
 			change=1;
-		}
-	}
-    /*右摇杆手动控制上下*/
-	int16_t cmd = -PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
-	if(cmd!=0)
-	{
-		float Delta = (float)cmd * Lift_speed * Lift_period /100.0f;
-		float next_mm = target_mm + Delta;
-
-		if(next_mm<0.0f) next_mm = 0.0f;
-		if(next_mm>230.0f) next_mm = 230.f;
-
-		if(target_mm != next_mm)
+		}else
 		{
-			target_mm = next_mm;
-			change=1;
-		}
+		/*右摇杆手动控制上下*/
+		int16_t cmd = -PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
+		if(cmd!=0)
+			{
+			float Delta = (float)cmd * Lift_speed * (Lift_period/1000.0f) /100.0f;
+			float next_mm = target_mm + Delta;
+
+			if(next_mm<0.0f) next_mm = 0.0f;
+			if(next_mm>230.0f) next_mm = 230.f;
+
+			if(target_mm != next_mm)
+			{
+				target_mm = next_mm;
+				change=1;
+			}
+		 }
+	  }
 	}
+
 	if(change)
 	 MoveTomm(target_mm);
 }
