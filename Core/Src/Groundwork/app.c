@@ -209,6 +209,9 @@ void gimbal_Update(void)
 #define Height_Middle  100.0f
 #define Height_Low     200.0f
 
+#define Lift_speed     50.0f   //摇杆推满时速度mm/s
+#define Lift_period    20.0f    //调用周期20ms
+
 void Lift_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
@@ -220,28 +223,49 @@ void Lift_Update(void)
 	last_triangle = g_btn.triangle;
 	last_circle = g_btn.circle;
 	last_circle = g_btn.square;
-
-	float mm=0.0f;
-	if(!enable)                  //失联，急停，未解锁停下
+	//失联，急停，未解锁停下
+	uint8_t change=0;
+	float target_mm=0.0f;
+	if(!enable)
 	{
 		Stepmotor_Stop();
 		return;
 	}
-
+    /*按键固定高度*/
 	if(enable)
 	{
 		if(triangle_edge)
 		{
-			mm = Height_High;
+			target_mm = Height_High;
+			change=1;
 		}else if(circle_edge)
 		{
-			mm = Height_Middle;
+			target_mm = Height_Middle;
+			change=1;
 		}else if(square_edge)
 		{
-			mm = Height_Low;
+			target_mm = Height_Low;
+			change=1;
 		}
 	}
-	 MoveTomm(mm);
+    /*右摇杆手动控制上下*/
+	int16_t cmd = -PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
+	if(cmd!=0)
+	{
+		float Delta = (float)cmd * Lift_speed * Lift_period /100.0f;
+		float next_mm = target_mm + Delta;
+
+		if(next_mm<0.0f) next_mm = 0.0f;
+		if(next_mm>230.0f) next_mm = 230.f;
+
+		if(target_mm != next_mm)
+		{
+			target_mm = next_mm;
+			change=1;
+		}
+	}
+	if(change)
+	 MoveTomm(target_mm);
 }
 
 /*============================编码器函数============================*/
