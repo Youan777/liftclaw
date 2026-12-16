@@ -20,10 +20,12 @@ void Motor_Speed(uint8_t dir, float rpm, uint16_t acc);
  * mode：0 相对上一目标 / 1 绝对坐标 / 2 相对当前位置 */
 void Motor_PosDeg(uint8_t dir, float deg, float rpm,
                   uint16_t acc, uint8_t mode);
+
 void MoveTomm(float mm);                         /*移动位置*/
 
 /*回零  回零模式：00单圈就近回零 01单圈方向回零 02无限位碰撞回零
  *    03限位回零 04回到绝对位置坐标零点*/
+
 void Move_toZero(uint8_t set_zero);
 void Set_Zero(void);             /*清零*/
 

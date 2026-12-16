@@ -87,6 +87,11 @@ void App_PS2_Update(const JOYSTICK_TypeDef *p_js, uint8_t scan_ok)/*用于更新
        }
 }
 
+void PS2_USART(void)
+{
+	uint8_t ok = PS2_Scan(&js);
+	App_PS2_Update(&js,ok);//重映射
+}
 void PS2_USART_Show(void)
 {
 	uint8_t ok = PS2_Scan(&js);
@@ -256,7 +261,7 @@ void Lift_Update(void)
 			float next_mm = target_mm + Delta;
 
 			if(next_mm<0.0f) next_mm = 0.0f;
-			if(next_mm>230.0f) next_mm = 230.f;
+			if(next_mm>230.0f) next_mm = 230.0f;
 
 			if(target_mm != next_mm)
 			{

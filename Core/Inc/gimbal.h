@@ -10,9 +10,6 @@
 
 #include "main.h"
 
-#define gimbal_ms	20           //轮询 20ms 一轮
-#define gimbal_v    60.0f           //角速度 60 rad/s
-
 
 /*=========== 云台转动 ===========*/
 /*

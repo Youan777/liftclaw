@@ -36,6 +36,7 @@ extern uint8_t g_estop;   /* 1=急停锁存（SELECT 触发） */
 
 void App_PS2_Update(const JOYSTICK_TypeDef *p_js, uint8_t scan_ok);  /* 每帧调用 */
 void PS2_USART_Show(void);
+void PS2_USART(void);
 void MotorUpdate(void);
 
 void claw_Update(void);

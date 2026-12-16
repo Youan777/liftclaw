@@ -128,8 +128,12 @@ servo_Init();
   PS2_Init();
 OLED_Init();
 Motor_Init();
-Stepmotor_Enable(1);
 
+Stepmotor_Enable(1);
+HAL_Delay(50);
+Move_toZero(02);
+HAL_Delay(5000);
+Motor_Setcurmm(0.0f);
 
 printf("printf OK, tick=%lu\r\n", (unsigned long)HAL_GetTick());
 
@@ -143,11 +147,11 @@ __HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-
-  if(HAL_GetTick()-last_tick >= 20U)
+  uint32_t now = HAL_GetTick();
+  if(now-last_tick >= 20U)
   {
-	  last_tick = HAL_GetTick();
-	  PS2_USART_Show();
+	  last_tick = now;
+	  PS2_USART();
 	  claw_Update();
 	  gimbal_Update();
 	  Lift_Update();

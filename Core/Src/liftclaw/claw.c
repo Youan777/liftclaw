@@ -23,7 +23,7 @@ void Set_servo( uint32_t ch, float deg)
 
 void claw_off(void)
 {
-	Set_servo(TIM_CHANNEL_2, 137);
+	Set_servo(TIM_CHANNEL_2, 90);
 }
 
 void claw_on(void)
