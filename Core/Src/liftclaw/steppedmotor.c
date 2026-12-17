@@ -106,10 +106,6 @@ void Motor_PosDeg(uint8_t dir, float deg, float rpm, uint16_t acc, uint8_t mode)
 /**
  * * @brief 绝对位置
  */
-#define Line_mm  8.0f          //丝杆导程
-#define Line_road  230.0f      //运动长度
-#define Line_sp    200.0f      //默认速度
-#define Line_arr   600.0f      //默认加速度
 
 static float cur_mm;           //当前位置
 
@@ -119,9 +115,8 @@ void MoveTomm(float mm)
   if(mm >Line_road)	mm=Line_road;
 
   float deg= (mm/Line_mm)*360.0f;
-  uint8_t dir= (mm >=cur_mm)? 1:0;    //根据离目标距离判断正转反转
 
-  Motor_PosDeg(dir,deg,Line_sp,Line_arr,1);
+  Motor_PosDeg(1,deg,Line_sp,Line_arr,1);
 
   cur_mm=mm;
 }
@@ -149,4 +144,11 @@ void Set_Zero(void)
 	uint8_t d=0x6D;
 	Motor_Send(0x0A,&d,1);
 	Motor_Setcurmm(0.0f);
+}
+/* ================ 解除堵转/过热/过流保护 ==============*/
+/* 01 0E 52 6B*/
+void Stepmotor_ClearStall(void)
+{
+    uint8_t d = 0x52;
+    Motor_Send(0x0E, &d, 1);
 }

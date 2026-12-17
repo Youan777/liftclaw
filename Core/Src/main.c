@@ -59,7 +59,7 @@
 char receivedata[50];
 uint8_t i;
 extern DMA_HandleTypeDef hdma_usart1_rx;
-int8_t gimbal_dir = 0;             //接收ps2转动方向
+int8_t gimbal_cmd = 0;             //接收ps2转动方向
 uint32_t last_tick = 0;
 
 /* USER CODE END PV */
@@ -133,7 +133,7 @@ Stepmotor_Enable(1);
 HAL_Delay(50);
 Move_toZero(02);
 HAL_Delay(5000);
-Motor_Setcurmm(0.0f);
+Set_Zero();
 
 printf("printf OK, tick=%lu\r\n", (unsigned long)HAL_GetTick());
 

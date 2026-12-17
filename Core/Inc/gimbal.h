@@ -14,10 +14,10 @@
 /*=========== 云台转动 ===========*/
 /*
  * @brief 按住一直转，松手停
- * @param dir  为+1顺时针转，-1逆时针转
+ * @param gimbal_cmd  -100~100，0停止；正为逆时针，负为顺时针
  *
  */
-void gimbal_turn(int8_t dir);
+void gimbal_turn(int8_t gimbal_cmd);
 void gimbal_Init(void);
 
 #endif /* INC_GIMBAL_H_ */

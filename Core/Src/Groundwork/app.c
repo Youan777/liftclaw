@@ -16,7 +16,7 @@ static uint32_t last_ok_tick = 0;
 static int16_t s_l_out = 0;   /* 上一周期实际下发的左右轮（斜坡状态） */
 static int16_t s_r_out = 0;
 
-extern int8_t gimbal_dir;
+extern int8_t gimbal_cmd;
 
 char buf[80];
 JOYSTICK_TypeDef js;              /*遥控数据读取*/
@@ -194,18 +194,38 @@ void claw_Update(void)
 /*
  * 按住L1一直逆时针转，按住R1一直顺时针转
  */
+#define GIMBAL_STICK_MAX   50      // 右摇杆满幅时的速度 = 最大速度的 50%，数值越小越精细
+
 void gimbal_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
-	gimbal_dir = 0;
+	gimbal_cmd = 0;
 
 	if(enable)
 	{
-		if(g_btn.l1 && !g_btn.r1) gimbal_dir= 1;
-		else if(!g_btn.l1 && g_btn.r1) gimbal_dir= -1;
-		else gimbal_dir = 0;
+       if (g_btn.l1 || g_btn.r1)
+	 {
+		     /* L1 / R1：粗调，满速 */
+		if (g_btn.l1 && !g_btn.r1)
+		  {
+		     gimbal_cmd = 100;       //逆时针，满速
+		  }
+		  else if (!g_btn.l1 && g_btn.r1)
+		  {
+			 gimbal_cmd = -100;      //顺时针，满速
+		  }
+		  else
+		  {
+			 gimbal_cmd = 0;         //两个同时按，停止
+		  }
+		} else
+		{
+			gimbal_cmd = -PS2_Axis(js.RJoy_LR, PS2_CENTER_RX);
+			gimbal_cmd = gimbal_cmd * GIMBAL_STICK_MAX / 100;   //按比例精细控制速度
+		}
 	}
-	gimbal_turn(gimbal_dir);
+
+	gimbal_turn(gimbal_cmd);
 }
 
 /*============================丝杆函数============================*/
@@ -214,13 +234,17 @@ void gimbal_Update(void)
 #define Height_Middle  100.0f
 #define Height_Low     150.0f
 
-#define Lift_speed     50.0f   //摇杆推满时速度mm/s
+#define Lift_speed     40.0f   //摇杆推满时速度mm/s
 #define Lift_period    20.0f    //调用周期20ms
+#define Lift_rpm       (Lift_speed * 60.0f / Line_mm)
+#define Lift_acc       3000.0f
 
 void Lift_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
 	static uint8_t last_triangle =0, last_circle= 0, last_cross= 0;
+	static float target_mm=0.0f;
+	static int16_t last_cmd = 0;    //既用于显示摇杆状态，来决定是否解除堵转保护，也保存上次的cmd
 
 	uint8_t triangle_edge = Edge(g_btn.triangle, last_triangle);   //检测按键
 	uint8_t circle_edge = Edge(g_btn.circle, last_circle);
@@ -229,52 +253,74 @@ void Lift_Update(void)
 	last_circle = g_btn.circle;
 	last_cross = g_btn.cross;
 	//失联，急停，未解锁停下
-	uint8_t change=0;
-	static float target_mm=0.0f;
 	if(!enable)
 	{
 		Stepmotor_Stop();
+		last_cmd = 0;
 		return;
 	}
+
     /*按键固定高度*/
 	if(enable)
 	{
 		if(triangle_edge)
 		{
 			target_mm = Height_High;
-			change=1;
+			last_cmd = 0;                    //清除摇杆数据
+			Stepmotor_ClearStall();
+			MoveTomm(target_mm);
+
 		}else if(circle_edge)
 		{
 			target_mm = Height_Middle;
-			change=1;
+			last_cmd = 0;
+			Stepmotor_ClearStall();
+			MoveTomm(target_mm);
+
 		}else if(cross_edge)
 		{
 			target_mm = Height_Low;
-			change=1;
+			last_cmd = 0;
+			Stepmotor_ClearStall();
+			MoveTomm(target_mm);
+
 		}else
 		{
+
 		/*右摇杆手动控制上下*/
 		int16_t cmd = PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
 		if(cmd!=0)
-			{
+		 {
 			float Delta = (float)cmd * Lift_speed * (Lift_period/1000.0f) /100.0f;
 			float next_mm = target_mm + Delta;
 
 			if(next_mm<0.0f) next_mm = 0.0f;
-			if(next_mm>230.0f) next_mm = 230.0f;
+			if(next_mm>Line_road) next_mm = Line_road;
 
-			if(target_mm != next_mm)
+			if(target_mm == next_mm)
 			{
-				target_mm = next_mm;
-				change=1;
+				Stepmotor_Stop();
+				last_cmd=0;
+			}else
+			{
+				if(last_cmd==0)
+				{
+				 Stepmotor_ClearStall();
+				}
+				 target_mm = next_mm;
+
+				 float rpm = (float)((cmd > 0) ? cmd : -cmd) * Lift_rpm / 100.0f;
+				 uint8_t dir = (cmd > 0) ? 1 : 0;   /* 下=1，上=0 */
+				 Motor_Speed(dir, rpm, (uint16_t)Lift_acc);
+				 last_cmd = cmd;
 			}
-		 }
+		  }else if(last_cmd != 0)
+		   {
+			   Stepmotor_Stop();         //松手立刻停
+			   last_cmd = 0;
+		   }
 	  }
 	}
-
-	if(change)
-	 MoveTomm(target_mm);
 }
 
 /*============================编码器函数============================*/
-
