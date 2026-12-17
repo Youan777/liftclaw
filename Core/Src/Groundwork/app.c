@@ -2,6 +2,7 @@
 #include "claw.h"
 #include "gimbal.h"
 #include "steppedmotor.h"
+#include "taunt.h"
 
 int16_t throttle = 0;
 int16_t steering = 0;
@@ -194,7 +195,7 @@ void claw_Update(void)
 /*
  * 按住L1一直逆时针转，按住R1一直顺时针转
  */
-#define GIMBAL_STICK_MAX   50      // 右摇杆满幅时的速度 = 最大速度的 50%，数值越小越精细
+#define GIMBAL_STICK_MAX   20      // 右摇杆满幅时的速度 = 最大速度的 50%，数值越小越精细
 
 void gimbal_Update(void)
 {
@@ -230,10 +231,6 @@ void gimbal_Update(void)
 
 /*============================丝杆函数============================*/
 
-#define Height_High    10.0f
-#define Height_Middle  100.0f
-#define Height_Low     150.0f
-
 #define Lift_speed     40.0f   //摇杆推满时速度mm/s
 #define Lift_period    20.0f    //调用周期20ms
 #define Lift_rpm       (Lift_speed * 60.0f / Line_mm)
@@ -242,16 +239,9 @@ void gimbal_Update(void)
 void Lift_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
-	static uint8_t last_triangle =0, last_circle= 0, last_cross= 0;
 	static float target_mm=0.0f;
 	static int16_t last_cmd = 0;    //既用于显示摇杆状态，来决定是否解除堵转保护，也保存上次的cmd
 
-	uint8_t triangle_edge = Edge(g_btn.triangle, last_triangle);   //检测按键
-	uint8_t circle_edge = Edge(g_btn.circle, last_circle);
-	uint8_t cross_edge = Edge(g_btn.cross, last_cross);
-	last_triangle = g_btn.triangle;
-	last_circle = g_btn.circle;
-	last_cross = g_btn.cross;
 	//失联，急停，未解锁停下
 	if(!enable)
 	{
@@ -263,63 +253,59 @@ void Lift_Update(void)
     /*按键固定高度*/
 	if(enable)
 	{
-		if(triangle_edge)
-		{
-			target_mm = Height_High;
-			last_cmd = 0;                    //清除摇杆数据
-			Stepmotor_ClearStall();
-			MoveTomm(target_mm);
-
-		}else if(circle_edge)
-		{
-			target_mm = Height_Middle;
-			last_cmd = 0;
-			Stepmotor_ClearStall();
-			MoveTomm(target_mm);
-
-		}else if(cross_edge)
-		{
-			target_mm = Height_Low;
-			last_cmd = 0;
-			Stepmotor_ClearStall();
-			MoveTomm(target_mm);
-
-		}else
-		{
-
 		/*右摇杆手动控制上下*/
 		int16_t cmd = PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
-		if(cmd!=0)
+		if(cmd!=0)        //推摇杆
 		 {
-			float Delta = (float)cmd * Lift_speed * (Lift_period/1000.0f) /100.0f;
+			float Delta =  (float)cmd * Lift_speed * (Lift_period/1000.0f) /100.0f;
 			float next_mm = target_mm + Delta;
 
 			if(next_mm<0.0f) next_mm = 0.0f;
 			if(next_mm>Line_road) next_mm = Line_road;
 
-			if(target_mm == next_mm)
+			if(target_mm == next_mm)      //限幅，当到位时即使再推也不会动
 			{
 				Stepmotor_Stop();
 				last_cmd=0;
 			}else
 			{
-				if(last_cmd==0)
+				if(last_cmd==0)     //重新推杆，last_cmd上一周其为0
 				{
-				 Stepmotor_ClearStall();
+				 Stepmotor_ClearStall();     //解除可能的堵转锁存保护
 				}
 				 target_mm = next_mm;
+				 Motor_Setcurmm(target_mm);     //记录手动推杆后的位置，用于上面固定高度
 
 				 float rpm = (float)((cmd > 0) ? cmd : -cmd) * Lift_rpm / 100.0f;
 				 uint8_t dir = (cmd > 0) ? 1 : 0;   /* 下=1，上=0 */
 				 Motor_Speed(dir, rpm, (uint16_t)Lift_acc);
 				 last_cmd = cmd;
 			}
-		  }else if(last_cmd != 0)
+		  }else if(last_cmd != 0)         //松手判断。cmd为0，last_cmd还在上一周其，不为0
 		   {
 			   Stepmotor_Stop();         //松手立刻停
 			   last_cmd = 0;
 		   }
-	  }
+	}
+}
+
+/*============================ 嘲讽函数 ============================*/
+void taunt_Update(void)
+{
+	uint8_t enable = (g_armed && !g_estop && link_ok);
+
+	static uint8_t last_triangle = 0;
+	static uint8_t state = 0;          //开始时关嘲讽
+	uint8_t triangle_edge = Edge(g_btn.triangle, last_triangle);
+	last_triangle = g_btn.triangle;
+
+	if(enable && triangle_edge)
+	{
+		state = !state;
+		if(state)
+		{
+			taunt();    //嘲讽函数
+		}
 	}
 }
 

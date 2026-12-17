@@ -42,5 +42,6 @@ void MotorUpdate(void);
 void claw_Update(void);
 void gimbal_Update(void);
 void Lift_Update(void);
+void taunt_Update(void);
 
 #endif /* INC_APP_H_ */

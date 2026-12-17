@@ -114,9 +114,10 @@ void MoveTomm(float mm)
   if(mm <0.0f) mm=0.0f;
   if(mm >Line_road)	mm=Line_road;
 
-  float deg= (mm/Line_mm)*360.0f;
+  float deg = (mm/Line_mm)*360.0f;
+  int8_t dir = (mm>cur_mm) ? 1 : 0;
 
-  Motor_PosDeg(1,deg,Line_sp,Line_arr,1);
+  Motor_PosDeg(dir,deg,Line_sp,Line_arr,1);
 
   cur_mm=mm;
 }

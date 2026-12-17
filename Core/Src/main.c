@@ -124,16 +124,14 @@ int main(void)
   MX_USART1_UART_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-servo_Init();
+  servo_Init();
   PS2_Init();
-OLED_Init();
-Motor_Init();
+  OLED_Init();
+  Motor_Init();
 
 Stepmotor_Enable(1);
 HAL_Delay(50);
-Move_toZero(02);
-HAL_Delay(5000);
-Set_Zero();
+
 
 printf("printf OK, tick=%lu\r\n", (unsigned long)HAL_GetTick());
 
@@ -156,6 +154,7 @@ __HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
 	  gimbal_Update();
 	  Lift_Update();
 	  MotorUpdate();
+	  taunt_Update();
   }
 
     /* USER CODE END WHILE */
