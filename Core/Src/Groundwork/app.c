@@ -19,7 +19,8 @@ static int16_t s_r_out = 0;
 
 extern int8_t gimbal_cmd;
 
-char buf[80];
+char buf[96];
+AppDbg_t g_dbg;
 JOYSTICK_TypeDef js;              /*遥控数据读取*/
 
 static uint8_t Edge(uint8_t now, uint8_t last)/*边沿检测按钮状态*/
@@ -88,19 +89,19 @@ void App_PS2_Update(const JOYSTICK_TypeDef *p_js, uint8_t scan_ok)/*用于更新
        }
 }
 
-void PS2_USART(void)
+void PS2_Poll(void)
 {
 	uint8_t ok = PS2_Scan(&js);
 	App_PS2_Update(&js,ok);//重映射
 }
-void PS2_USART_Show(void)
+void Data_Send(void)
 {
-	uint8_t ok = PS2_Scan(&js);
-	App_PS2_Update(&js,ok);//重映射
-	int n = snprintf(buf,sizeof buf ,"%d,%d,%d,%d,%d,%d\n",
-				   throttle, steering, js.RJoy_LR, js.RJoy_UD,
-					 js.btn1, js.btn2);
-	HAL_UART_Transmit(&huart1, (uint8_t*)buf, (uint16_t)n, 100);
+	int n = snprintf(buf, sizeof buf,
+	                     "%d,%d,%d,%d,%ld,%ld,%ld,%ld\n",
+	                     throttle, steering,
+	                     g_dbg.duty_l, g_dbg.duty_r,
+	                     (long)g_dbg.act_l, (long)g_dbg.act_r,(long)g_dbg.tgt_l, (long)g_dbg.tgt_r);
+	    HAL_UART_Transmit(&huart1, (uint8_t*)buf, (uint16_t)n, 100);
 }
 /* 精细档：转向优先 */
 static void Drive_MixFine(int16_t v, int16_t w, int16_t *pL, int16_t *pR)/*精细控制档*/
@@ -112,7 +113,7 @@ static void Drive_MixFine(int16_t v, int16_t w, int16_t *pL, int16_t *pR)/*精�
 
     /* 	  转向优先：把油门往 0 缩，腾位置给转向；w 不许动
      *    |v| 最多只能占到 (上限 - |w|)
-     *    TODO：把 |v| 压到不超过 room，保留原来的符号
+     *    把 |v| 压到不超过 room，保留原来的符号
      */
     room = DRIVE_FINE_MAX - (ws < 0 ? -ws : ws);
     vf  = (vs < 0) ? -vs : vs;
@@ -143,14 +144,15 @@ static void Drive_MixPower(int16_t v, int16_t w, int16_t *pL, int16_t *pR)
     *pL = (int16_t)l;
     *pR = (int16_t)r;
 }
-/*============================pid函数============================*/
-static int16_t RampToward(int16_t cur, int16_t target)
+/*============================斜坡（开环变化率限制）============================*/
+static int16_t RampToward(int16_t cur, int16_t target)//限制变化率
 {
     if(target - cur > DRIVE_SLEW) cur += DRIVE_SLEW;
     else if(cur - target > DRIVE_SLEW)cur -= DRIVE_SLEW;
     else cur = target;
     return cur;
 }
+
 /*============================电机函数============================*/
 void MotorUpdate(void)
 {
@@ -159,8 +161,7 @@ void MotorUpdate(void)
 
     if (!g_armed || g_estop || !link_ok)   /* 第一道门 */
     {
-    	s_l_out = 0;
-    	s_r_out = 0;
+    	s_l_out = 0;s_r_out = 0;
         Motor_Brake();        /* 急停/失联必须刹车；滑行会让车继续溜出去 */
         return;
     }
@@ -168,9 +169,20 @@ void MotorUpdate(void)
     if(!go) Drive_MixFine (throttle, steering, &left, &right);
     else 	 Drive_MixPower(throttle, steering, &left, &right);
 
+    /* 百分比 -> 指令频率（仅遥测显示，开环不用于控制） */
+     int32_t tgt_hz[2];
+     tgt_hz[M_Leftside]  = (int32_t)left  * FREQ_FULL_PER_PCT;
+     tgt_hz[M_Rightside] = (int32_t)right * FREQ_FULL_PER_PCT;
+     g_dbg.tgt_l = tgt_hz[M_Leftside];/*debug的目标值*/
+     g_dbg.tgt_r = tgt_hz[M_Rightside];
+
     s_l_out = RampToward(s_l_out, left);
     s_r_out = RampToward(s_r_out, right);
         Motor_Set(s_l_out, s_r_out, go);  /* 精细档松杆刹车(1)，油门档松杆滑行(0) */
+        g_dbg.duty_l = s_l_out;
+        g_dbg.duty_r = s_r_out;
+        g_dbg.act_l  = Encoder_GetFreq(M_Leftside);
+        g_dbg.act_r  = Encoder_GetFreq(M_Rightside);
 }
 
 /*============================ 爪子函数 ============================*/
