@@ -131,8 +131,7 @@ Motor_Init();
 Encoder_Init();
 Stepmotor_Enable(1);
 HAL_Delay(50);
-Move_toZero(02);
-HAL_Delay(5000);
+
 
 
 printf("printf OK, tick=%lu\r\n", (unsigned long)HAL_GetTick());
@@ -158,7 +157,7 @@ uint32_t t_ps2 = 0;
 	  claw_Update();
 	  gimbal_Update();
 	  Lift_Update();
-    	    	  taunt_Update();
+      taunt_Update();
   }
 	  if (Encoder_Update())
 	      {

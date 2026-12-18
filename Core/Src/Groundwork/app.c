@@ -251,8 +251,7 @@ void gimbal_Update(void)
 void Lift_Update(void)
 {
 	uint8_t enable = (g_armed && !g_estop && link_ok);
-	static float target_mm=0.0f;
-	static int16_t last_cmd = 0;    //既用于显示摇杆状态，来决定是否解除堵转保护，也保存上次的cmd
+	static int16_t last_cmd = 0;    // 上一周期的摇杆指令，用于判断重新推杆/换向/松手
 
 	//失联，急停，未解锁停下
 	if(!enable)
@@ -262,42 +261,24 @@ void Lift_Update(void)
 		return;
 	}
 
-    /*按键固定高度*/
-	if(enable)
+	/*右摇杆手动控制上下*/
+	int16_t cmd = PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
+	if(cmd!=0)
 	{
-		/*右摇杆手动控制上下*/
-		int16_t cmd = PS2_Axis(js.RJoy_UD, PS2_CENTER_RY);
-		if(cmd!=0)        //推摇杆
-		 {
-			float Delta =  (float)cmd * Lift_speed * (Lift_period/1000.0f) /100.0f;
-			float next_mm = target_mm + Delta;
+		if(last_cmd==0 || ((cmd > 0) != (last_cmd > 0)))
+		{
+			Stepmotor_ClearStall();     //重新推杆或直接反向时解除可能的堵转锁存保护
+		}
 
-			if(next_mm<0.0f) next_mm = 0.0f;
-			if(next_mm>Line_road) next_mm = Line_road;
-
-			if(target_mm == next_mm)      //限幅，当到位时即使再推也不会动
-			{
-				Stepmotor_Stop();
-				last_cmd=0;
-			}else
-			{
-				if(last_cmd==0)     //重新推杆，last_cmd上一周其为0
-				{
-				 Stepmotor_ClearStall();     //解除可能的堵转锁存保护
-				}
-				 target_mm = next_mm;
-				 Motor_Setcurmm(target_mm);     //记录手动推杆后的位置，用于上面固定高度
-
-				 float rpm = (float)((cmd > 0) ? cmd : -cmd) * Lift_rpm / 100.0f;
-				 uint8_t dir = (cmd > 0) ? 1 : 0;   /* 下=1，上=0 */
-				 Motor_Speed(dir, rpm, (uint16_t)Lift_acc);
-				 last_cmd = cmd;
-			}
-		  }else if(last_cmd != 0)         //松手判断。cmd为0，last_cmd还在上一周其，不为0
-		   {
-			   Stepmotor_Stop();         //松手立刻停
-			   last_cmd = 0;
-		   }
+		float rpm = (float)((cmd > 0) ? cmd : -cmd) * Lift_rpm / 100.0f;
+		uint8_t dir = (cmd > 0) ? 1 : 0;   /* 下=1，上=0 */
+		Motor_Speed(dir, rpm, (uint16_t)Lift_acc);
+		last_cmd = cmd;
+	}
+	else if(last_cmd != 0)
+	{
+		Stepmotor_Stop();         //松手立刻停
+		last_cmd = 0;
 	}
 }
 
