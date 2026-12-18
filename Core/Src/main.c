@@ -126,9 +126,9 @@ int main(void)
   /* USER CODE BEGIN 2 */
   servo_Init();
   PS2_Init();
-  OLED_Init();
-  Motor_Init();
-
+OLED_Init();
+Motor_Init();
+Encoder_Init();
 Stepmotor_Enable(1);
 HAL_Delay(50);
 Move_toZero(02);
@@ -145,18 +145,26 @@ __HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+uint32_t t_ps2 = 0;
+
   while (1)
   {
   uint32_t now = HAL_GetTick();
   if(now-last_tick >= 20U)
   {
-	  last_tick = now;
-	  PS2_USART();
+
+	  last_tick = HAL_GetTick();
+	  PS2_Poll();
 	  claw_Update();
 	  gimbal_Update();
 	  Lift_Update();
-	  MotorUpdate();
-	  taunt_Update();
+    	    	  taunt_Update();
+  }
+	  if (Encoder_Update())
+	      {
+	          MotorUpdate();
+	          Data_Send();
+
   }
 
     /* USER CODE END WHILE */
@@ -164,7 +172,7 @@ __HAL_DMA_DISABLE_IT(&hdma_usart1_rx,DMA_IT_HT);
     /* USER CODE BEGIN 3 */
   if(i > 10){
 	  OLED_Clear();
-	  OLED_Printf(2, 10, OLED_8X16, "ARM:%d EST:%d LINK:%d", g_armed, g_estop, link_ok);
+	  OLED_Printf(2, 10, OLED_8X16, "CCR = ");
 	  OLED_Update();
 	  i = 0;
   }
