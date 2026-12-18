@@ -25,7 +25,7 @@ void taunt_start(void)                  //重置节拍
 void taunt(void)
 {
 
-	if(HAL_GetTick() - taunt_last_tick >= 500U)
+	if(HAL_GetTick() - taunt_last_tick >= 360U)
 	{
 		taunt_last_tick = HAL_GetTick();
 		claw_toggle = !claw_toggle;

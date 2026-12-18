@@ -304,8 +304,12 @@ void taunt_Update(void)
 		state = !state;
 		if(state)
 		{
-			taunt();    //嘲讽函数
+			taunt_start();    //嘲讽函数
 		}
+	}
+	if(state)
+	{
+		taunt();
 	}
 }
 
